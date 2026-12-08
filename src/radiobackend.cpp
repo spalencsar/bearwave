@@ -592,6 +592,43 @@ void RadioBackend::toggleFavoriteById(const QString &uuid, const QString &urlRes
             return;
         }
     }
+
+    const int recentIndex = recentStationIndex(m_recentStations, uuid, urlResolved);
+    if (recentIndex < 0) {
+        return;
+    }
+
+    const QVariantMap recent = m_recentStations.at(recentIndex).toMap();
+    const QString recentUrl = recent.value(QStringLiteral("urlResolved")).toString();
+    if (recentUrl.isEmpty() || !isAllowedStreamUrl(recentUrl)) {
+        return;
+    }
+
+    auto *copy = new RadioStation(this);
+    copy->setUuid(recent.value(QStringLiteral("uuid")).toString());
+    copy->setName(recent.value(QStringLiteral("name")).toString());
+    copy->setUrl(recent.value(QStringLiteral("url")).toString());
+    copy->setUrlResolved(recentUrl);
+    copy->setHomepage(recent.value(QStringLiteral("homepage")).toString());
+    copy->setFavicon(recent.value(QStringLiteral("favicon")).toString());
+    copy->setCountry(recent.value(QStringLiteral("country")).toString());
+    copy->setTags(recent.value(QStringLiteral("tags")).toString());
+    copy->setCodec(recent.value(QStringLiteral("codec")).toString());
+    copy->setBitrate(recent.value(QStringLiteral("bitrate")).toInt());
+    copy->setVotes(recent.value(QStringLiteral("votes")).toInt());
+    copy->setIsOnline(recent.value(QStringLiteral("isOnline"), true).toBool());
+    copy->setIsFavorite(true);
+    m_favorites.append(copy);
+    std::sort(m_favorites.begin(), m_favorites.end(), [](RadioStation *a, RadioStation *b) {
+        return QString::localeAwareCompare(a->name(), b->name()) < 0;
+    });
+
+    QVariantMap selected = recent;
+    selected.insert(QStringLiteral("isFavorite"), true);
+    setSelectedStation(selected);
+    saveFavorites();
+    emit favoritesChanged();
+    emit listsChanged();
 }
 
 void RadioBackend::addManualStation(const QString &name, const QString &url, const QString &country)

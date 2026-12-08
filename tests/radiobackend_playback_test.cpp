@@ -36,6 +36,7 @@ private slots:
     void manual_station_accepts_http_and_https();
     void playback_rejects_unsafe_url_from_station_list();
     void favorites_and_state_skip_unsafe_urls();
+    void recent_only_station_can_toggle_favorite();
     void persistedStationDataUsesOwnerOnlyPermissions();
     void selected_station_tracks_visible_list_selection();
     void play_selected_station_uses_selection_without_prior_playback();
@@ -439,6 +440,24 @@ void RadioBackendPlaybackTest::favorites_and_state_skip_unsafe_urls()
                  .value(QStringLiteral("uuid"))
                  .toString(),
              QStringLiteral("good-r"));
+}
+
+void RadioBackendPlaybackTest::recent_only_station_can_toggle_favorite()
+{
+    RadioBackend backend;
+    const QString uuid = QStringLiteral("uuid-a");
+    const QString url = QStringLiteral("http://example.com/a");
+
+    QCOMPARE(backend.stations().size(), 0);
+    backend.toggleFavoriteById(uuid, url);
+
+    QCOMPARE(backend.favoriteStations().size(), 1);
+    QCOMPARE(backend.favoriteStations().first()->property("uuid").toString(), uuid);
+    QCOMPARE(backend.recentStations().first().toMap().value(QStringLiteral("isFavorite")).toBool(), true);
+
+    backend.toggleFavoriteById(uuid, url);
+    QCOMPARE(backend.favoriteStations().size(), 0);
+    QCOMPARE(backend.recentStations().first().toMap().value(QStringLiteral("isFavorite")).toBool(), false);
 }
 
 void RadioBackendPlaybackTest::persistedStationDataUsesOwnerOnlyPermissions()
